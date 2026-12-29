@@ -69,7 +69,7 @@ trait DaoReadFragments
 		if($primaryKey !== null)
 		{
 			$key = '$idDAO';
-			$parameterDocumentation = " * @param {$primaryKey->getType()} {$key}";
+			$parameterDocumentation = " * @param {$primaryKey->getPHPType()} {$key}";
 			$parameter = "{$key} = null";
 			$condition = in_array($primaryKey->getType(), [ ColumnType::FLOAT, ColumnType::NUMBER ], true)
 				? "is_numeric({$key})" : "!empty({$key})";
@@ -108,6 +108,7 @@ trait DaoReadFragments
 	{
 		$primaryKey = $table->getPk()[0] ?? null;
 		$key = '$idDAO';
+		$parameterDocumentation = " * @param {$primaryKey->getPHPType()} {$key}";
 		$parameter = $primaryKey !== null ? "{$key} = null" : '';
 		$condition = '';
 		if($primaryKey !== null)
@@ -122,7 +123,7 @@ trait DaoReadFragments
 		$generatedTableName = $table->getName();
 		return <<<PHP
 			/**
-			 * @param int {$key}
+			$parameterDocumentation
 			 * @return static
 			 * @throws ExecutionSqlException
 			 * @throws BragaException
