@@ -21,7 +21,7 @@
     "orm"
   ],
   "require": {
-    "braga/db": "~4.3",
+    "braga/db": "@stable",
     "php": ">=8.3",
     "ext-dom": "*",
     "ext-json": "*",
