@@ -136,21 +136,15 @@ class ClassFileGenerator extends DAOFileGenerator
 			public function save(): bool
 			{
 				// TODO: please set attrib independens of clients ex lastupdate
-				if(\$this->check())
+				\$this->check()			
+				if(\$this->isReaded())
 				{
-					if(\$this->isReaded())
-					{
-						return \$this->update();
-					}
-					else
-					{
-						return \$this->create();
-					}
+					return \$this->update();
 				}
 				else
 				{
-					return false;
-				}
+					return \$this->create();
+				}				
 			}
 			// -----------------------------------------------------------------------------------------------------------------
 
