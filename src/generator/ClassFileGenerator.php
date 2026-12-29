@@ -34,7 +34,8 @@ class ClassFileGenerator extends DAOFileGenerator
 			$generatedNamespace = $this->project->getNameSpace();
 			$generatedDaoFolder = $this->project->getDaoFolder();
 			$generatedClassName = $t->getClassName();
-			$databaseNamespace = match ($this->project->getDataBaseStyle()) {
+			$databaseNamespace = match ($this->project->getDataBaseStyle())
+			{
 				DataBaseStyle::PGSQL => 'pgsql',
 				DataBaseStyle::ORACLE => 'oracle',
 				default => 'mysql',
@@ -47,6 +48,7 @@ class ClassFileGenerator extends DAOFileGenerator
 			use braga\db\Collection;
 			use {$generatedNamespace}{$generatedDaoFolder}\\{$generatedClassName}DAO;
 			{$databaseImport}
+			use braga\tools\exception\BragaException;
 
 			PHP;
 		}
@@ -67,7 +69,8 @@ class ClassFileGenerator extends DAOFileGenerator
 		return <<<PHP
 			/**
 			 * Methods validate data before save
-			 * @return bool
+			 * @return true
+			 * @throw BragaException
 			 */
 			protected function check(): bool
 			{
@@ -108,7 +111,8 @@ class ClassFileGenerator extends DAOFileGenerator
 		return <<<PHP
 			/**
 			 * Method removes an object of class {$generatedClassName}
-			 * @return bool
+			 * @return true
+			 * @throw BragaException
 			 */
 			public function kill(): bool
 			{
@@ -126,7 +130,8 @@ class ClassFileGenerator extends DAOFileGenerator
 		return <<<PHP
 			/**
 			 * Method saves the object of the class {$generatedClassName}
-			 * @return bool
+			 * @return true
+			 * @throw BragaException
 			 */
 			public function save(): bool
 			{
@@ -160,7 +165,7 @@ class ClassFileGenerator extends DAOFileGenerator
 		class {$generatedClassName} extends {$generatedClassName}DAO implements BusinesObject
 		{
 			// -----------------------------------------------------------------------------------------------------------------
-		{$classBody}
+			{$classBody}
 		}
 
 		PHP;
