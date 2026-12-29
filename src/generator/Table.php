@@ -32,6 +32,7 @@ class Table
 	public function addColumn(Column $c)
 	{
 		$this->columns[$c->getKey()] = $c;
+		$this->pk = null;
 	}
 	// -------------------------------------------------------------------------
 	public function addFK(ForeginKey $fk)
@@ -44,18 +45,12 @@ class Table
 	 */
 	public function getPk()
 	{
-		if(is_null($this->pk))
+		$pk = [];
+		foreach($this->getColumny() as $c)
 		{
-			$this->pk = [];
-			foreach($this->getColumny() as $c)
-			{
-				if($c->isPK())
-				{
-					$this->pk[] = $c;
-				}
-			}
+			if($c->isPK()) $pk[] = $c;
 		}
-		return $this->pk;
+		return $pk;
 	}
 	// -------------------------------------------------------------------------
 	/**
@@ -146,7 +141,7 @@ class Table
 		}
 		else
 		{
-			throw new \Exception("Nie można dodać tablicy bez nazwy");
+			throw new \braga\tools\exception\BragaException("BR:40201 Nie można dodać tablicy bez nazwy", 40201);
 		}
 	}
 	// -------------------------------------------------------------------------
@@ -167,12 +162,12 @@ class Table
 			}
 			else
 			{
-				throw new \Exception("Zbyt wczesne wywołanie. Nie okreslono nazwy klasy");
+				throw new \braga\tools\exception\BragaException("BR:40202 Zbyt wczesne wywołanie. Nie okreslono nazwy klasy", 40202);
 			}
 		}
 		else
 		{
-			throw new \Exception("Zbyt wczesne wywołanie. Nie określono nazwy tabeli");
+			throw new \braga\tools\exception\BragaException("BR:40203 Zbyt wczesne wywołanie. Nie określono nazwy tabeli", 40203);
 		}
 	}
 	// -------------------------------------------------------------------------

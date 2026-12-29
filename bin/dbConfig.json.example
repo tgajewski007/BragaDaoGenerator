@@ -6,7 +6,7 @@
     "author": "Tomasz Gajewski",
     "output-folder": "src",
     "dao.xml-folder": "Doc/dao",
-    "error-prefix": "test",
+    "error-prefix": "BR:",
     "db-driver": "mysql",
     "project-name": "Test",
     "namespace": "braga\\daogenerator\\"

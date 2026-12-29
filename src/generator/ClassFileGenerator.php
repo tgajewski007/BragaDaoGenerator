@@ -9,21 +9,20 @@ namespace braga\daogenerator\generator;
 class ClassFileGenerator extends DAOFileGenerator
 {
 	// -----------------------------------------------------------------------------------------------------------------
-	protected $file = null;
 	// -----------------------------------------------------------------------------------------------------------------
 	public function GO()
 	{
+		FilesGenerator::validatePrimaryKeys($this->project);
+		FilesGenerator::validateExceptionPrefixes($this->project);
 		foreach($this->project->getTables() as $t)
 			/* @var $t Table */
 		{
 			@mkdir($this->project->getProjectFolder() . DIRECTORY_SEPARATOR . $this->project->getObjFolder(), 0777, true);
-			$this->file = $this->project->getProjectFolder() . $this->project->getObjFolder() . DIRECTORY_SEPARATOR . $t->getClassName() . ".php";
-			if(!file_exists($this->file))
+			$file = $this->project->getProjectFolder() . $this->project->getObjFolder() . DIRECTORY_SEPARATOR . $t->getClassName() . ".php";
+			if(!file_exists($file))
 			{
-				$this->open($t);
-				$this->generateNameSpace($t);
-				$this->prepareClass($t);
-				$this->close();
+				$code = "<?php\n" . $this->generateNameSpace($t) . $this->prepareClass($t);
+				$this->writeFile($file, $code);
 			}
 		}
 	}
@@ -32,136 +31,160 @@ class ClassFileGenerator extends DAOFileGenerator
 	{
 		if(strlen($this->project->getNameSpace()) > 0)
 		{
-			$this->addLine("namespace " . $this->project->getNameSpace() . "obj;", 0);
-			$this->addLine("", 0);
-			$this->addLine("use braga\db\BusinesObject;", 0);
-			$this->addLine("use braga\db\Collection;", 0);
-			$this->addLine("use " . $this->project->getNameSpace() . $this->project->getDaoFolder() . "\\" . $t->getClassName() . "DAO;", 0);
-			if($this->project->getDataBaseStyle() == DataBaseStyle::PGSQL)
-			{
-				$this->addLine("use braga\db\pgsql\DB;", 0);
-			}
-			elseif($this->project->getDataBaseStyle() == DataBaseStyle::ORACLE)
-			{
-				$this->addLine("use braga\db\oracle\DB;", 0);
-			}
-			else
-			{
-				$this->addLine("use braga\db\mysql\DB;", 0);
-			}
+			$generatedNamespace = $this->project->getNameSpace();
+			$generatedDaoFolder = $this->project->getDaoFolder();
+			$generatedClassName = $t->getClassName();
+			$databaseNamespace = match ($this->project->getDataBaseStyle()) {
+				DataBaseStyle::PGSQL => 'pgsql',
+				DataBaseStyle::ORACLE => 'oracle',
+				default => 'mysql',
+			};
+			$databaseImport = 'use braga\\db\\' . $databaseNamespace . '\\DB;';
+			return <<<PHP
+			namespace {$generatedNamespace}obj;
+
+			use braga\db\BusinesObject;
+			use braga\db\Collection;
+			use {$generatedNamespace}{$generatedDaoFolder}\\{$generatedClassName}DAO;
+			{$databaseImport}
+
+			PHP;
 		}
+		return "";
 	}
 	// -----------------------------------------------------------------------------------------------------------------
 	protected function prepareClass(Table $t)
 	{
-		$this->generateClassDocumentation($t);
-		$this->generateClassHead($t);
-		$this->generateCheck($t);
-		$this->generateSave($t);
-		$this->generateKill($t);
-		$this->generateGetAllExample($t);
-		$this->generateClassFooter();
+		$body = $this->generateCheck($t)
+			. $this->generateSave($t)
+			. $this->generateKill($t)
+			. $this->generateGetAllExample($t);
+		return $this->generateClassDocumentation($t) . $this->generateClassHead($t, $body);
 	}
 	// -----------------------------------------------------------------------------------------------------------------
 	protected function generateCheck($t)
 	{
-		$this->addLine("/**", 1);
-		$this->addLine(" * Methods validate data before save", 1);
-		$this->addLine(" * @return bool", 1);
-		$this->addLine(" */", 1);
-		$this->addLine("protected function check(): bool", 1);
-		$this->addLine("{", 1);
-		$this->addLine("// TODO: add special validate ", 2);
-		$this->addLine("return true;", 2);
-		$this->addLine("}", 1);
-		$this->addLine("// -----------------------------------------------------------------------------------------------------------------", 1);
+		return <<<PHP
+			/**
+			 * Methods validate data before save
+			 * @return bool
+			 */
+			protected function check(): bool
+			{
+				// TODO: add special validate
+				return true;
+			}
+			// -----------------------------------------------------------------------------------------------------------------
+
+		PHP;
 	}
 	// -----------------------------------------------------------------------------------------------------------------
 	protected function generateGetAllExample($t)
 	{
-		$this->addLine("/**", 1);
-		$this->addLine(" * This method returns a collection of objects ", 1);
-		$this->addLine(" * @return Collection|static[]", 1);
-		$this->addLine(" */", 1);
-		$this->addLine("public static function getAll(): Collection", 1);
-		$this->addLine("{", 1);
-		$this->addLine("// TODO: this is example of method selecting multi rec from table ", 2);
-		$this->addLine("\$db = new DB();", 2);
-		$this->addLine("\$sql = <<<SQL", 2);
-		$this->addLine("SELECT * ", 3);
-		$this->addLine("FROM {$t->getName()} ", 3);
-		$this->addLine("SQL;", 3);
-		$this->addLine("\$db->query(\$sql);", 2);
-		$this->addLine("return new Collection(\$db, static::get());", 2);
-		$this->addLine("}", 1);
-		$this->addLine("// -----------------------------------------------------------------------------------------------------------------", 1);
+		return <<<PHP
+			/**
+			 * This method returns a collection of objects
+			 * @return Collection|static[]
+			 */
+			public static function getAll(): Collection
+			{
+				// TODO: this is example of method selecting multi rec from table
+				\$db = new DB();
+				\$sql = <<<SQL
+					SELECT *\x20
+					FROM {$t->getName()}\x20
+					SQL;
+				\$db->query(\$sql);
+				return new Collection(\$db, static::get(), false);
+			}
+			// -----------------------------------------------------------------------------------------------------------------
+
+		PHP;
 	}
 	// -----------------------------------------------------------------------------------------------------------------
 	protected function generateKill($t)
 	{
-		$this->addLine("/**", 1);
-		$this->addLine(" * Method removes an object of class " . $t->getClassName(), 1);
-		$this->addLine(" * @return bool", 1);
-		$this->addLine(" */", 1);
-		$this->addLine("public function kill(): bool", 1);
-		$this->addLine("{", 1);
-		$this->addLine("// TODO: this method may be changed when record can not be deleted from table", 2);
-		$this->addLine("return \$this->destroy();", 2);
-		$this->addLine("}", 1);
-		$this->addLine("// -----------------------------------------------------------------------------------------------------------------", 1);
+		$generatedClassName = $t->getClassName();
+		return <<<PHP
+			/**
+			 * Method removes an object of class {$generatedClassName}
+			 * @return bool
+			 */
+			public function kill(): bool
+			{
+				// TODO: this method may be changed when record can not be deleted from table
+				return \$this->destroy();
+			}
+			// -----------------------------------------------------------------------------------------------------------------
+
+		PHP;
 	}
 	// -----------------------------------------------------------------------------------------------------------------
 	protected function generateSave($t)
 	{
-		$this->addLine("/**", 1);
-		$this->addLine(" * Method saves the object of the class " . $t->getClassName(), 1);
-		$this->addLine(" * @return bool", 1);
-		$this->addLine(" */", 1);
-		$this->addLine("public function save(): bool", 1);
-		$this->addLine("{", 1);
-		$this->addLine("// TODO: please set attrib independens of clients ex lastupdate", 2);
-		$this->addLine("if(\$this->check())", 2);
-		$this->addLine("{", 2);
-		$this->addLine("if(\$this->isReaded())", 3);
-		$this->addLine("{", 3);
-		$this->addLine("return \$this->update();", 4);
-		$this->addLine("}", 3);
-		$this->addLine("else", 3);
-		$this->addLine("{", 3);
-		$this->addLine("return \$this->create();", 4);
-		$this->addLine("}", 3);
-		$this->addLine("}", 2);
-		$this->addLine("else", 2);
-		$this->addLine("{", 2);
-		$this->addLine("return false;", 3);
-		$this->addLine("}", 2);
-		$this->addLine("}", 1);
-		$this->addLine("// -----------------------------------------------------------------------------------------------------------------", 1);
+		$generatedClassName = $t->getClassName();
+		return <<<PHP
+			/**
+			 * Method saves the object of the class {$generatedClassName}
+			 * @return bool
+			 */
+			public function save(): bool
+			{
+				// TODO: please set attrib independens of clients ex lastupdate
+				if(\$this->check())
+				{
+					if(\$this->isReaded())
+					{
+						return \$this->update();
+					}
+					else
+					{
+						return \$this->create();
+					}
+				}
+				else
+				{
+					return false;
+				}
+			}
+			// -----------------------------------------------------------------------------------------------------------------
+
+		PHP;
 	}
 	// -----------------------------------------------------------------------------------------------------------------
-	protected function generateClassHead($t)
+	protected function generateClassHead(Table $t, string $body): string
 	{
-		$this->addLine("class " . $t->getClassName() . " extends " . $t->getClassName() . "DAO implements BusinesObject", 0);
-		$this->addLine("{", 0);
-		$this->addLine("// -----------------------------------------------------------------------------------------------------------------", 1);
+		$generatedClassName = $t->getClassName();
+		$classBody = str_ends_with($body, "\n") ? substr($body, 0, -1) : $body;
+		return <<<PHP
+		class {$generatedClassName} extends {$generatedClassName}DAO implements BusinesObject
+		{
+			// -----------------------------------------------------------------------------------------------------------------
+		{$classBody}
+		}
+
+		PHP;
 	}
 	// -----------------------------------------------------------------------------------------------------------------
 	protected function generateClassDocumentation(Table $t)
 	{
-		$this->addLine("/**", 0);
-		$this->addLine(" * Created on " . date("d-m-Y H:i:s"), 0);
-		$this->addLine(" * @author " . $this->project->getAuthor(), 0);
-		$this->addLine(" * @package " . $this->project->getName(), 0);
-		$this->addLine(" * error prefix " . $t->getErrorPrefix(), 0);
-		$this->addLine(" * Generated by SimplePHPDAOClassGenerator ver " . Project::VERSION, 0);
-		$this->addLine(" */", 0);
+		$generatedDate = date("d-m-Y H:i:s");
+		$generatedAuthor = $this->project->getAuthor();
+		$generatedProjectName = $this->project->getName();
+		$generatedErrorPrefix = $t->getErrorPrefix();
+		$generatedVersion = Project::VERSION;
+		return <<<PHP
+		/**
+		 * Created on {$generatedDate}
+		 * @author {$generatedAuthor}
+		 * @package {$generatedProjectName}
+		 * error prefix {$generatedErrorPrefix}
+		 * Generated by SimplePHPDAOClassGenerator ver {$generatedVersion}
+		 */
+
+		PHP;
 	}
 	// -----------------------------------------------------------------------------------------------------------------
-	protected function open(Table $t)
-	{
-		$this->fileHandle = fopen($this->file, "w");
-		$this->addLine("<?php", 0);
-	}
 	// -----------------------------------------------------------------------------------------------------------------
 }
 ?>

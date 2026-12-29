@@ -25,6 +25,8 @@ class FilesGenerator
 		self::$project = $p;
 		$f = new self();
 		$f->init();
+		self::validatePrimaryKeys(self::$project);
+		self::validateExceptionPrefixes(self::$project);
 		$f->prepareDAOFile();
 		$f->prepareClassFile();
 		// $f->prepareMainFile();
@@ -64,24 +66,14 @@ class FilesGenerator
 	{
 		if(file_exists(self::$project->getXmlFile()))
 		{
-			try
-			{
 				$this->xmlDocument = new \DOMDocument();
-				$this->xmlDocument->load(self::$project->getXmlFile());
+				if(!$this->xmlDocument->load(self::$project->getXmlFile()))
+					throw new \braga\tools\exception\BragaException('BR:40301 Cannot read project XML: ' . self::$project->getXmlFile(), 40301);
 				$this->readProject();
-				$this->createXmlDoc();
-			}
-			catch(\Exception $e)
-			{
-				echo $e->getMessage();
-				unlink(self::$project->getXmlFile());
-				$this->createXmlDoc();
-			}
 		}
-		else
-		{
-			$this->createXmlDoc();
-		}
+		self::validatePrimaryKeys(self::$project);
+		self::validateExceptionPrefixes(self::$project);
+		$this->createXmlDoc();
 	}
 	// -------------------------------------------------------------------------
 	/**
@@ -93,23 +85,66 @@ class FilesGenerator
 		self::$project = $p;
 		if(file_exists(self::$project->getXmlFile()))
 		{
-			try
-			{
 				$d = new self();
 				$d->xmlDocument = new \DOMDocument();
-				$d->xmlDocument->load(self::$project->getXmlFile());
+				if(!$d->xmlDocument->load(self::$project->getXmlFile()))
+					throw new \braga\tools\exception\BragaException('BR:40305 Cannot read project XML: ' . self::$project->getXmlFile(), 40305);
 				$d->readProject();
-			}
-			catch(\Exception $e)
+				self::validatePrimaryKeys(self::$project);
+		}
+		self::validateExceptionPrefixes(self::$project);
+		return self::$project;
+	}
+
+	public static function validatePrimaryKeys(Project $project): void
+	{
+		foreach($project->getTables() as $table)
+		{
+			$pk = $table->getPk();
+			if(count($pk) > 1)
 			{
+				$names = array_map(static fn($column) => $column->getName(), array_values($pk));
+				throw new \braga\tools\exception\BragaException('BR:40303 Composite primary key in table ' . $table->getName() . ': ' . implode(', ', $names), 40303);
 			}
 		}
-		return self::$project;
+	}
+
+	/** Validate the project prefix and all table prefixes before writing output. */
+	public static function validateExceptionPrefixes(Project $project): void
+	{
+		$projectPrefix = $project->getErrorPrefix();
+		if(!is_string($projectPrefix) || !preg_match('/\A[A-Za-z]{2}:\z/', $projectPrefix))
+		{
+			throw new \braga\tools\exception\BragaException('BR:40306 Project error prefix must be two letters followed by a colon, for example BP:', 40306);
+		}
+		$seen = [];
+		foreach($project->getTables() as $table)
+		{
+			$prefix = $table->getErrorPrefix();
+			if(!is_string($prefix) || !preg_match('/\A[A-Za-z]{2}:[0-9]{3}\z/', $prefix) || substr($prefix, 0, 3) !== $projectPrefix)
+			{
+				throw new \braga\tools\exception\BragaException('BR:40307 Invalid error prefix for table ' . $table->getName() . '; expected ' . $projectPrefix . ' followed by exactly three digits', 40307);
+			}
+			if(isset($seen[$prefix]))
+			{
+				throw new \braga\tools\exception\BragaException('BR:40308 Duplicate error prefix ' . $prefix . ' for tables ' . $seen[$prefix] . ' and ' . $table->getName(), 40308);
+			}
+			$seen[$prefix] = $table->getName();
+		}
 	}
 	// -------------------------------------------------------------------------
 	protected function readProject()
 	{
 		$p = $this->xmlDocument->getElementsByTagName("project")->item(0);
+		if(!$p) throw new \braga\tools\exception\BragaException('BR:40302 Project XML has no project element', 40302);
+		foreach($p->getElementsByTagName('table') as $xmlTable)
+		{
+			$names = [];
+			foreach($xmlTable->getElementsByTagName('column') as $xmlColumn)
+				if($xmlColumn->getAttribute('pk') === 'true') $names[] = $xmlColumn->getAttribute('name');
+			if(count($names) > 1)
+				throw new \braga\tools\exception\BragaException('BR:40304 Composite primary key in table ' . $xmlTable->getAttribute('name') . ': ' . implode(', ', $names), 40304);
+		}
 
 		if(!is_null($p->getAttribute("name")))
 		{

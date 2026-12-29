@@ -248,7 +248,7 @@ class ConfigReader
 					return self::$instance;
 				}
 			}
-			throw new \Exception("dbConfig.json file not found", 1);
+			throw new \braga\tools\exception\BragaException("BR:40001 dbConfig.json file not found", 40001);
 		}
 		return self::$instance;
 	}
