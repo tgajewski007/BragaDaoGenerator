@@ -57,25 +57,47 @@ class ClassFileGenerator extends DAOFileGenerator
 	// -----------------------------------------------------------------------------------------------------------------
 	protected function prepareClass(Table $t)
 	{
-		$body = $this->generateCheck($t)
+		$body = $this->generateAutoConvert()
+			. $this->generateCheck()
 			. $this->generateSave($t)
 			. $this->generateKill($t)
 			. $this->generateGetAllExample($t);
 		return $this->generateClassDocumentation($t) . $this->generateClassHead($t, $body);
 	}
 	// -----------------------------------------------------------------------------------------------------------------
-	protected function generateCheck($t)
+	protected function generateAutoConvert()
 	{
 		return <<<PHP
 			/**
-			 * Methods validate data before save
-			 * @return true
-			 * @throw BragaException
+			 * Normalizes or completes object data before validation and saving.
+			 * Called by save() before check() for both new and existing objects.
+			 * Add conversions or automatically calculated values required by your business rules.
+			 *
+			 * @throws BragaException If the data cannot be converted.
 			 */
-			protected function check(): bool
+			protected function autoConvert(): void
 			{
-				// TODO: add special validate
-				return true;
+				// TODO: Normalize or complete object data when needed.
+			}
+			// -----------------------------------------------------------------------------------------------------------------
+
+		PHP;
+	}
+	// -----------------------------------------------------------------------------------------------------------------
+	protected function generateCheck()
+	{
+		return <<<PHP
+			/**
+			 * Validates object data before saving.
+			 * Called by save() after autoConvert() for both new and existing objects.
+			 * Add business validation rules here and throw an exception when a rule fails.
+			 * A successful validation returns normally without a value.
+			 *
+			 * @throws BragaException If the object data is invalid.
+			 */
+			protected function check(): void
+			{
+				// TODO: Validate object data and throw an exception if it is invalid.
 			}
 			// -----------------------------------------------------------------------------------------------------------------
 
@@ -84,21 +106,36 @@ class ClassFileGenerator extends DAOFileGenerator
 	// -----------------------------------------------------------------------------------------------------------------
 	protected function generateGetAllExample($t)
 	{
+		$generatedClassName = $t->getClassName();
 		return <<<PHP
 			/**
-			 * This method returns a collection of objects
+			 * Example of loading a collection of {$generatedClassName} objects.
+			 * The query may use joins, subqueries and WHERE conditions, but its result
+			 * must contain exactly the columns of the table represented by this class,
+			 * so each row can be mapped to an object. Select only that table's columns
+			 * (for example, SELECT table_alias.*) and pass the result and static::get()
+			 * to Collection as shown below. Do not select columns from joined tables.
+			 * Access additional properties and related objects through the entity model.
+			 * Adapt the query or use this method as a template for other collection queries.
+			 * Pass true to getAll(true) when the loaded objects are intended for updates;
+			 * Collection passes this mode to getByDataSource() while loading each object.
+			 * This flag alone does not add SQL row locks. If locking is required, use an
+			 * appropriate transaction and add the database-specific locking clause to the query.
+			 *
+			 * @param bool \$forUpdate Load objects in update mode; false by default.
 			 * @return Collection|static[]
+			 * @throws \\Throwable If the query or object loading fails.
 			 */
-			public static function getAll(): Collection
+			public static function getAll(bool \$forUpdate = false): Collection
 			{
-				// TODO: this is example of method selecting multi rec from table
+				// TODO: Adapt this example query to the application's needs.
 				\$db = new DB();
 				\$sql = <<<SQL
-					SELECT *\x20
+					SELECT {$t->getName()}.*\x20
 					FROM {$t->getName()}\x20
 					SQL;
 				\$db->query(\$sql);
-				return new Collection(\$db, static::get(), false);
+				return new Collection(\$db, static::get(), \$forUpdate);
 			}
 			// -----------------------------------------------------------------------------------------------------------------
 
@@ -110,13 +147,19 @@ class ClassFileGenerator extends DAOFileGenerator
 		$generatedClassName = $t->getClassName();
 		return <<<PHP
 			/**
-			 * Method removes an object of class {$generatedClassName}
-			 * @return true
-			 * @throw BragaException
+			 * Removes this {$generatedClassName} object from the database.
+			 * By default, destroy() performs a physical delete.
+			 * For soft deletion, replace the call to destroy() with code that sets
+			 * a deletion property (for example, a deletion date) and returns save().
+			 * Ensure collection and lookup queries exclude soft-deleted objects when needed.
+			 *
+			 * @return bool Whether the operation succeeded.
+			 * @throws BragaException If the operation fails.
+			 * @throws \\Throwable If another error occurs during deletion.
 			 */
 			public function kill(): bool
 			{
-				// TODO: this method may be changed when record can not be deleted from table
+				// TODO: Replace with a soft delete if required by the application.
 				return \$this->destroy();
 			}
 			// -----------------------------------------------------------------------------------------------------------------
@@ -129,13 +172,18 @@ class ClassFileGenerator extends DAOFileGenerator
 		$generatedClassName = $t->getClassName();
 		return <<<PHP
 			/**
-			 * Method saves the object of the class {$generatedClassName}
-			 * @return true
-			 * @throw BragaException
+			 * Saves this {$generatedClassName} object to the database.
+			 * First normalizes data with autoConvert(), then validates it with check().
+			 * Creates a new record or updates an existing one according to isReaded().
+			 * Exceptions from conversion or validation stop the save before the database write.
+			 *
+			 * @return bool Whether the operation succeeded.
+			 * @throws BragaException If conversion, validation or saving fails.
+			 * @throws \\Throwable If another error occurs during saving.
 			 */
 			public function save(): bool
 			{
-				// TODO: please set attrib independens of clients ex lastupdate
+				\$this->autoConvert();
 				\$this->check();
 				if(\$this->isReaded())
 				{
@@ -184,6 +232,5 @@ class ClassFileGenerator extends DAOFileGenerator
 		PHP;
 	}
 	// -----------------------------------------------------------------------------------------------------------------
-	// -----------------------------------------------------------------------------------------------------------------
 }
-?>
+
