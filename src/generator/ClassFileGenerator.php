@@ -40,15 +40,14 @@ class ClassFileGenerator extends DAOFileGenerator
 				DataBaseStyle::ORACLE => 'oracle',
 				default => 'mysql',
 			};
-			$databaseImport = 'use braga\\db\\' . $databaseNamespace . '\\DB;';
 			return <<<PHP
-			namespace {$generatedNamespace}obj;
+			namespace {$generatedNamespace}{$this->project->getObjFolder()};
 
-			use braga\db\BusinesObject;
-			use braga\db\Collection;
+			use braga\\db\\BusinesObject;
+			use braga\\db\\Collection;
 			use {$generatedNamespace}{$generatedDaoFolder}\\{$generatedClassName}DAO;
-			{$databaseImport}
-			use braga\tools\exception\BragaException;
+			use braga\\db\\{$databaseNamespace}\\DB;
+			use braga\\tools\\exception\\BragaException;
 
 			PHP;
 		}
