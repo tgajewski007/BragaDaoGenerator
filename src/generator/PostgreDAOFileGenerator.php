@@ -116,14 +116,14 @@ class PostgreDAOFileGenerator extends DAOFileGenerator
 				{
 					if(\$this->getKey() !== null)
 					{
-						\\braga\\db\\DaoCache::remove(self::class, \$this->getKey());
+						DaoCache::remove(self::class, \$this->getKey());
 					}
 					throw \$e;
 				}
 				if(1 == \$db->getRowAffected())
 				{
 					{$generatedPrimaryKey}
-					\\braga\\db\\DaoCache::remove(self::class, \$this->getKey());
+					DaoCache::remove(self::class, \$this->getKey());
 					\$this->captureOriginalValues();
 					\$this->setReaded();
 					return true;
@@ -132,7 +132,7 @@ class PostgreDAOFileGenerator extends DAOFileGenerator
 				{
 					if(\$this->getKey() !== null)
 					{
-						\\braga\\db\\DaoCache::remove(self::class, \$this->getKey());
+						DaoCache::remove(self::class, \$this->getKey());
 					}
 					throw new \\braga\\db\\exception\\ExecutionSqlException(\$db, "{$generatedErrorPrefix}02 Insert record into table {$generatedTableName} fail", {$generatedErrorCode});
 				}
@@ -141,6 +141,5 @@ class PostgreDAOFileGenerator extends DAOFileGenerator
 
 		PHP;
 	}
-
 	// ------------------------------------------------------------------------------------------------------------------
 }

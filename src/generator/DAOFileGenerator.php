@@ -107,6 +107,7 @@ class DAOFileGenerator
 			namespace {$generatedNamespace}dao;
 
 			use braga\\db\\DAO;
+			use braga\\db\\DaoCache;
 			use braga\\db\\DataSource;
 			use braga\\db\\exception\\ExecutionSqlException;
 

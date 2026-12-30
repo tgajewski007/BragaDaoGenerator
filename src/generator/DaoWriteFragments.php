@@ -47,7 +47,7 @@ trait DaoWriteFragments
 				}
 				finally
 				{
-					\\braga\\db\\DaoCache::remove(self::class, \$this->getKey());
+					DaoCache::remove(self::class, \$this->getKey());
 				}
 				if(1 == \$db->getRowAffected())
 				{
@@ -71,7 +71,8 @@ trait DaoWriteFragments
 			/* @var $column Column */
 		{
 			if(!$column->isPK() && $column instanceof Column
-				&& !($this->project->getDataBaseStyle() === DataBaseStyle::PGSQL && $column->isDatabaseGenerated()))
+				&& !($this->project->getDataBaseStyle() === DataBaseStyle::PGSQL && $column->isDatabaseGenerated())
+			)
 			{
 				$data[$column->getKey()] = $column;
 			}
@@ -155,22 +156,22 @@ trait DaoWriteFragments
 				}
 				catch(\\Throwable \$e)
 				{
-					\\braga\\db\\DaoCache::remove(self::class, \$this->getKey());
+					DaoCache::remove(self::class, \$this->getKey());
 					throw \$e;
 				}
 				if(1 == \$db->getRowAffected())
 				{
-					\$cached = \\braga\\db\\DaoCache::get(self::class, \$this->getKey());
+					\$cached = DaoCache::get(self::class, \$this->getKey());
 					if(\$cached !== \$this)
 					{
-						\\braga\\db\\DaoCache::remove(self::class, \$this->getKey());
+						DaoCache::remove(self::class, \$this->getKey());
 					}
 					\$this->captureOriginalValues();
 					return true;
 				}
 				else
 				{
-					\\braga\\db\\DaoCache::remove(self::class, \$this->getKey());
+					DaoCache::remove(self::class, \$this->getKey());
 					throw new \\braga\\db\\exception\\ExecutionSqlException(\$db, "{$generatedErrorPrefix}03 Update record in table {$generatedTableName} fail", {$updateErrorCode});
 				}
 			}
@@ -270,14 +271,14 @@ trait DaoWriteFragments
 				{
 					if(\$this->getKey() !== null)
 					{
-						\\braga\\db\\DaoCache::remove(self::class, \$this->getKey());
+						DaoCache::remove(self::class, \$this->getKey());
 					}
 					throw \$e;
 				}
 				if(1 == \$db->getRowAffected())
 				{
 					{$generatedPrimaryKey}
-					\\braga\\db\\DaoCache::remove(self::class, \$this->getKey());
+					DaoCache::remove(self::class, \$this->getKey());
 					\$this->captureOriginalValues();
 					\$this->setReaded();
 					return true;
@@ -286,7 +287,7 @@ trait DaoWriteFragments
 				{
 					if(\$this->getKey() !== null)
 					{
-						\\braga\\db\\DaoCache::remove(self::class, \$this->getKey());
+						DaoCache::remove(self::class, \$this->getKey());
 					}
 					throw new \\braga\\db\\exception\\ExecutionSqlException(\$db, "{$generatedErrorPrefix}02 Insert record into table {$generatedTableName} fail", {$insertErrorCode});
 				}

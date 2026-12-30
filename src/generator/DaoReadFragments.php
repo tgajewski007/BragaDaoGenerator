@@ -30,7 +30,7 @@ trait DaoReadFragments
 			public static function getByDataSource(DataSource \$db, bool \$forUpdate = false): static
 			{
 				\$key = {$keyExpression};
-				\$object = \\braga\\db\\DaoCache::get(self::class, \$key);
+				\$object = DaoCache::get(self::class, \$key);
 				if(\$object && (!\$forUpdate || \$object->forUpdate))
 				{
 					return \$object;
@@ -46,10 +46,10 @@ trait DaoReadFragments
 				}
 				catch(\\Throwable \$e)
 				{
-					\\braga\\db\\DaoCache::remove(self::class, \$key);
+					DaoCache::remove(self::class, \$key);
 					throw \$e;
 				}
-				\\braga\\db\\DaoCache::put(self::class, \$key, \$object);
+				DaoCache::put(self::class, \$key, \$object);
 				return \$object;
 			}
 			// -----------------------------------------------------------------------------------------------------------------
@@ -86,11 +86,11 @@ trait DaoReadFragments
 				if({$condition})
 				{
 					\$key = {$key};
-					\$object = \\braga\\db\\DaoCache::get(self::class, \$key);
+					\$object = DaoCache::get(self::class, \$key);
 					if(!\$object)
 					{
 						\$object = new static({$key});
-						\\braga\\db\\DaoCache::put(self::class, \$key, \$object);
+						DaoCache::put(self::class, \$key, \$object);
 					}
 					return \$object;
 				}
@@ -132,7 +132,7 @@ trait DaoReadFragments
 			{
 				if({$condition})
 				{
-					\$object = \\braga\\db\\DaoCache::get(self::class, {$key});
+					\$object = DaoCache::get(self::class, {$key});
 					if(\$object && \$object->forUpdate)
 					{
 						return \$object;
